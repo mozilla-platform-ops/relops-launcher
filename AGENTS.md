@@ -1,5 +1,11 @@
 # Agent notes
 
+## Catalog contributions
+
+When asked to add or update a tool, follow the
+[catalog contribution guide](docs/adding-a-tool.md) for entry fields, local
+validation, and the pull request handoff.
+
 ## Git operations
 
 - Leave completed changes uncommitted for user review.

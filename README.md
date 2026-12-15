@@ -44,6 +44,11 @@ relops run pc                         # open Pool Classifier in a browser
 `r` is short for `run`. Put launcher options before the tool name;
 everything after it goes to the tool.
 
+## Add a tool to the catalog
+
+To share a script, Python project, or hosted dashboard through `relops run`,
+follow the [catalog contribution guide](docs/adding-a-tool.md).
+
 ## Run from a branch or fork
 
 Use `repo` to run source outside the catalog. For example, to try a pushed branch:

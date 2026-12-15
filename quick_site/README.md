@@ -220,17 +220,36 @@ The repository workflow `.github/workflows/relops-launcher.yml` runs tests on Li
 
 ## Source files
 
+For entry examples and the pull request workflow, see
+[Add a tool to the catalog](../docs/adding-a-tool.md).
+
 The Tools section is rendered at build time from `tools.json`, so it works without JavaScript; the existing copy buttons enhance it. This is also the launcher’s embedded catalog, loaded through `catalog.go` and validated by `internal/catalog`. Both consumers use schema version 1 and a human-readable catalog revision. Bump the revision when editing entries; a launcher rebuild is required to ship changes. The catalog is not downloaded at runtime.
 
 Each tool supplies a unique `id` (the canonical shortcut), optional `aliases`, display name, description, and optional `default` and `beta` targets. At least one target is required; beta-only prototypes are supported. All IDs and aliases share one namespace and use lowercase letters, digits, dots, underscores, and hyphens, starting with a letter or digit. Names are claimed through Git review and should stay attached to the same tool.
 
-Targets supply `kind` (`source` or `release`), GitHub `owner` and `repo`, optional `path` and `ref`, optional `command`, `runner`, and `cwd`, plus `example_args`, prerequisites, documentation, and an optional visible note. Source refs can be branches, tags, or full commit SHAs; omitted refs use the actual remote default branch. Each channel is a full independent target, allowing forks and different paths. Release targets currently support Fleetbench’s latest stable binary only.
+Source targets supply `kind: "source"`, GitHub `owner` and `repo`, and optional
+`path`, `ref`, `command`, `runner`, `cwd`, and `example_args`. Source refs can
+be branches, tags, or full commit SHAs. Omitted refs use the remote default
+branch. Each channel is a full independent target, allowing forks and different
+paths. Web targets supply `kind: "web"` and an HTTPS `url`. Release targets
+supply `kind: "release"` and currently support Fleetbench’s latest stable
+binary only. All targets can include prerequisites, documentation, and a note.
 
 Website commands use `relops run NAME` or `relops run -b NAME`, followed by shell-quoted `example_args`. Examples are never injected by the launcher. The list shows default targets first, followed by beta targets, preserving catalog order in each group. Aliases appear as comments above the example commands. Beta targets show a Beta badge; defaults make no stability guarantee. The source JSON is embedded in binaries, but is not copied into the generated website.
 
 These shortcut commands require the launcher build containing catalog support. Publish them with a new launcher release; the builder rejects older or different retained binaries unless they embed the exact website catalog. Editing the catalog therefore requires rebuilding and releasing the launcher before publication.
 
-Run `just check-tools` to check the catalog against GitHub using your existing Git SSH access. It resolves each branch, tag, full commit SHA, or default branch, fetches that commit into a temporary bare repository, and checks that the script exists. Project targets must contain `pyproject.toml` and `uv.lock`. Each source result includes the tool ID, repository, ref, path, and resolved commit; failures stop the command. Release entries report that assets are verified at launch; this command does not download or validate release assets. Tools are never executed. Each entry has a two-minute timeout, and temporary repositories are removed afterward. This checks availability, not runtime dependencies or behavior. Ordinary builds and tests remain offline; `just publish-site` and `just publish` run this live check before preparing and deploying the site. Direct `quick deploy` commands bypass it.
+Run `just check-tools` to check the catalog against GitHub using your existing
+Git SSH access. It resolves each source ref, fetches the commit into a
+temporary bare repository, and checks that the script or project directory
+exists. Project targets must contain `pyproject.toml` and `uv.lock`. Each source
+result identifies the tool, repository, ref, path, and resolved commit on
+success. The command reports all failures and exits with an error if any
+target fails. It lists web URLs without requesting them, leaves release asset
+verification to the launcher, and runs no tools. Each source check has a
+two-minute timeout, and temporary repositories are removed afterward.
+`just publish-site` and `just publish` run this live check before preparing and
+deploying the site. Direct `quick deploy` commands bypass it.
 
 ```text
 index.html          current template: hero install command, browser download/install steps, usage examples, blob
