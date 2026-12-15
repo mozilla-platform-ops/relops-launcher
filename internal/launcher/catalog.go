@@ -10,7 +10,7 @@ import (
 
 // Show a compact chooser without fetching or launching any tool.
 func catalogShort(out io.Writer) error {
-	c, err := catalog.Bundled()
+	c, _, err := localCatalog()
 	if err != nil {
 		return err
 	}
@@ -68,7 +68,7 @@ func catalogShort(out io.Writer) error {
 }
 
 func catalogDisplay(args []string, out io.Writer) error {
-	c, err := catalog.Bundled()
+	c, source, err := localCatalog()
 	if err != nil {
 		return err
 	}
@@ -127,7 +127,7 @@ func catalogDisplay(args []string, out io.Writer) error {
 			}
 		}
 		fmt.Fprintln(&b, "Inspect a tool: relops info NAME")
-		fmt.Fprintln(&b, p.text(styleMetadata, "\nBundled catalog "+c.Revision))
+		fmt.Fprintln(&b, p.text(styleMetadata, "\n"+source+c.Revision))
 	case "info":
 		if len(args) != 2 {
 			return fmt.Errorf("usage: relops info NAME")
@@ -212,7 +212,7 @@ func catalogDisplay(args []string, out io.Writer) error {
 			}
 			fmt.Fprintf(&b, "  Launch: %s%s\n", p.text(styleCommand, launch), args)
 		}
-		fmt.Fprintln(&b, p.text(styleMetadata, "\nBundled catalog "+c.Revision))
+		fmt.Fprintln(&b, p.text(styleMetadata, "\n"+source+c.Revision))
 	default:
 		return fmt.Errorf("unknown catalog command %q; use list (alias: ls), info, or launch", args[0])
 	}

@@ -108,36 +108,8 @@ func Run(ctx context.Context, c Config) error {
 	if c.Out == nil {
 		c.Out = io.Discard
 	}
-	if c.Client == nil {
-		c.Client = &http.Client{Timeout: 2 * time.Minute, CheckRedirect: func(r *http.Request, via []*http.Request) error {
-			if r.URL.Scheme != "https" {
-				return errors.New("update redirect must use HTTPS")
-			}
-			if len(via) >= 10 {
-				return errors.New("too many redirects")
-			}
-			return nil
-		}}
-	}
 	get := func(url string, limit int64) ([]byte, error) {
-		req, e := http.NewRequestWithContext(ctx, "GET", url, nil)
-		if e != nil {
-			return nil, e
-		}
-		req.Header.Set("User-Agent", "relops-launcher")
-		resp, e := c.Client.Do(req)
-		if e != nil {
-			return nil, e
-		}
-		defer resp.Body.Close()
-		if resp.StatusCode != 200 {
-			return nil, fmt.Errorf("download %s: HTTP %d", url, resp.StatusCode)
-		}
-		b, e := io.ReadAll(io.LimitReader(resp.Body, limit+1))
-		if int64(len(b)) > limit {
-			return nil, errors.New("update exceeds size limit")
-		}
-		return b, e
+		return Download(ctx, c.Client, url, limit)
 	}
 	b, e := get("https://api.github.com/repos/"+Repository+"/releases/latest", 1<<20)
 	if e != nil {
@@ -264,6 +236,42 @@ func Run(ctx context.Context, c Config) error {
 	fmt.Fprintf(c.Out, "Updated relops to %s\n", m.Version)
 	return nil
 }
+
+// Download retrieves a bounded GitHub update response with HTTPS-only redirects.
+func Download(ctx context.Context, client *http.Client, url string, limit int64) ([]byte, error) {
+	if client == nil {
+		client = updateClient
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("User-Agent", "relops-launcher")
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("download %s: HTTP %d", url, resp.StatusCode)
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	if int64(len(data)) > limit {
+		return nil, errors.New("update exceeds size limit")
+	}
+	return data, err
+}
+
+var updateClient = &http.Client{Timeout: 2 * time.Minute, CheckRedirect: func(req *http.Request, via []*http.Request) error {
+	if req.URL.Scheme != "https" {
+		return errors.New("update redirect must use HTTPS")
+	}
+	if len(via) >= 10 {
+		return errors.New("too many redirects")
+	}
+	return nil
+}}
+
 func verifyPlatform(ctx context.Context, file string) error {
 	if runtime.GOOS != "darwin" {
 		return nil

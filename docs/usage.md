@@ -6,7 +6,13 @@ For a quick start, see the README. This page covers catalog selection, source ex
 
 ## Catalog
 
-The launcher bundles a curated catalog from `quick_site/tools.json`; the website renders the same entries. Catalog lookup and discovery require no network access. Running a tool still fetches its source or checks its release normally, unless `--offline` is selected. Catalog updates currently require a new launcher build; remote catalog downloads are deferred.
+The launcher bundles a curated catalog from `quick_site/tools.json`. A launcher
+with catalog update support can fetch a newer signed catalog with `relops update`.
+Catalog lookup and discovery use the newest compatible local catalog and require
+no network access. `relops info` and `relops catalog` report the active revision
+and whether it is bundled or cached. Running a tool still fetches its source or
+checks its release normally unless `--offline` is selected. Quick shows the
+catalog from the last launcher release deployed there.
 
 ```sh
 relops run                                    # compact tool directory

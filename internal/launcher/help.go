@@ -94,7 +94,7 @@ func writeHelp(out io.Writer, mode, version string) error {
 		fmt.Fprintln(&b)
 		paragraph("RelOps tools. One command.")
 		rows("QUICK START", helpRow{"relops run", "Browse tools and launch commands."}, helpRow{"relops catalog", "Read tool descriptions (alias: c)."}, helpRow{"relops run ct", "Try the create-tc-task tool."})
-		rows("COMMANDS", helpRow{"run", "Browse tools and launch commands (alias: r)."}, helpRow{"run [options] NAME [args...]", "Run a catalog tool (alias: r)."}, helpRow{"catalog", "Read tool descriptions (alias: c)."}, helpRow{"info NAME", "Inspect requirements and targets (alias: i)."}, helpRow{"repo [options] REPO[/PATH] [args...]", "Run from a repository."}, helpRow{"update [--check]", "Check or install a launcher update."})
+		rows("COMMANDS", helpRow{"run", "Browse tools and launch commands (alias: r)."}, helpRow{"run [options] NAME [args...]", "Run a catalog tool (alias: r)."}, helpRow{"catalog", "Read tool descriptions (alias: c)."}, helpRow{"info NAME", "Inspect requirements and targets (alias: i)."}, helpRow{"repo [options] REPO[/PATH] [args...]", "Run from a repository."}, helpRow{"update [--check]", "Check or install launcher and catalog updates."})
 		rows("COMMON OPTIONS", common...)
 		heading("ARGUMENTS")
 		paragraph("  Launcher options go before the target; all later arguments go to the tool.\n  relops run --offline fr --help\n             launcher     tool")
@@ -113,7 +113,7 @@ func writeHelp(out io.Writer, mode, version string) error {
 		paragraph("  Launcher options go before NAME; all later arguments go to the tool.\n  relops run --offline fr --help\n             launcher     tool")
 		paragraph("Catalog shortcut: relops c.\nCompatibility aliases: relops catalog launch, relops catalog list,\nrelops catalog ls, and relops catalog info NAME.")
 		rows("MORE HELP", helpRow{"relops run --help", "Catalog selection and source/release options."}, helpRow{"relops --help", "All launcher commands."})
-		paragraph("Listing and inspecting the bundled catalog need no network access.\nLaunching a tool may fetch source or download a release unless --offline.")
+		paragraph("Listing and inspecting the catalog need no network access.\nLaunching a tool may fetch source or download a release unless --offline.")
 	case "catalog-list", "catalog-ls":
 		heading("USAGE")
 		paragraph("  relops catalog\n  relops c\n  relops catalog list\n  relops catalog ls\n\nList bundled tools, aliases, and channels without network access.\nRun a tool with relops run NAME [args...]; beta-only tools require -b.")

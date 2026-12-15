@@ -86,3 +86,43 @@ workflow. Changing publishers requires a deliberate trust migration too.
 Versions predating the updater need a one-time manual installation. Existing
 retained releases cannot be repackaged into updater-enabled releases: use a new
 version and a clean tagged build with the public key embedded.
+
+## Catalog-only releases
+
+Catalog releases use ML-DSA-65 signatures over the JSON assets in `catalog-YYYY-MM-DD.N` GitHub
+prereleases. `relops update` can install launcher and catalog updates independently.
+`relops update --check` reports available updates without changing the installation
+or the cache. Each catalog download must pass signature, schema, and revision
+checks. Failed downloads or verification preserve the previous usable catalog.
+To revert a catalog change, publish the corrected contents with a higher revision.
+
+### One-time setup
+
+1. Generate a dedicated ML-DSA-65 catalog key pair.
+
+   ```sh
+   go run ./cmd/relops-catalog-release --keygen \
+     --private-key /secure/location/relops-catalog.key \
+     --public-key catalog-public-key.txt
+   ```
+
+2. Commit `catalog-public-key.txt`. `just build` and the release builds embed
+   that public key when it is present.
+3. Configure the GitHub Actions `catalog-release` environment with `master`
+   as its deployment branch and a required RelOps reviewer. Store the contents
+   of `/secure/location/relops-catalog.key` as the environment secret
+   `CATALOG_SIGNING_KEY`.
+4. Ship a full signed launcher release with the catalog public key so existing
+   installations can start accepting catalog updates. A locally built launcher
+   without the public key uses its bundled catalog.
+
+### Publish a catalog revision
+
+A push that changes `quick_site/tools.json` on `master` queues **Publish catalog**.
+The workflow can also be run manually from `master`. It derives the tag from the
+catalog revision and publishes the exact reviewed JSON and its signature after
+environment approval. Use a higher revision for every changed catalog.
+
+A catalog publish needs GitHub release access and the dedicated catalog signing
+key. Apple signing and notarization apply to full launcher releases. Quick
+continues to show the catalog from its last full release deployment.

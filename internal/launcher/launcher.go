@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/mozilla-platform-ops/relops-launcher/internal/catalog"
 	"github.com/mozilla-platform-ops/relops-launcher/internal/selfupdate"
 )
 
@@ -44,7 +45,7 @@ func Main(args []string, version string) int {
 	if o.update {
 		ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 		defer cancel()
-		if err := selfupdate.Run(ctx, selfupdate.Config{Current: version, Key: selfupdate.PublicKey, Check: o.updateCheck, Out: os.Stdout}); err != nil {
+		if err := runUpdates(ctx, selfupdate.Config{Current: version, Key: selfupdate.PublicKey, Check: o.updateCheck, Out: os.Stdout}, "", catalog.PublicKey); err != nil {
 			writeError(os.Stderr, err)
 			return 1
 		}

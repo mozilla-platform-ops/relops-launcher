@@ -8,6 +8,8 @@ notary_profile := env("RELOPS_NOTARY_PROFILE", "relops-notary")
 quick_account := env("RELOPS_QUICK_ACCOUNT", "aerickson@mozilla.com")
 update_key := if path_exists("release-public-key.txt") == "true" { trim(read("release-public-key.txt")) } else { "" }
 update_ldflags := " -X github.com/mozilla-platform-ops/relops-launcher/internal/selfupdate.PublicKey=" + update_key
+catalog_key := if path_exists("catalog-public-key.txt") == "true" { trim(read("catalog-public-key.txt")) } else { "" }
+catalog_ldflags := " -X github.com/mozilla-platform-ops/relops-launcher/internal/catalog.PublicKey=" + catalog_key
 retained_release := "dist/releases/v" + version
 
 # List available recipes.
@@ -17,7 +19,7 @@ default:
 # Build the native launcher with the release version.
 build:
     mkdir -p bin
-    CGO_ENABLED=0 {{ quote(go) }} build -trimpath -ldflags {{ quote("-X main.version=relops-launcher-version:" + version + ":end" + update_ldflags) }} -o bin/relops ./cmd/relops
+    CGO_ENABLED=0 {{ quote(go) }} build -trimpath -ldflags {{ quote("-X main.version=relops-launcher-version:" + version + ":end" + update_ldflags + catalog_ldflags) }} -o bin/relops ./cmd/relops
 
 # Run the Go integration tests.
 test:
@@ -39,7 +41,7 @@ release:
         target_os=${platform%/*}
         target_arch=${platform#*/}
         CGO_ENABLED=0 GOOS="$target_os" GOARCH="$target_arch" {{ quote(go) }} build -trimpath \
-            -ldflags {{ quote("-s -w -X main.version=relops-launcher-version:" + version + ":end" + update_ldflags) }} \
+            -ldflags {{ quote("-s -w -X main.version=relops-launcher-version:" + version + ":end" + update_ldflags + catalog_ldflags) }} \
             -o "dist/relops-$target_os-$target_arch" ./cmd/relops
     done
     cd dist

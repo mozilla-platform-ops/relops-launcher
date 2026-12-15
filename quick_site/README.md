@@ -223,7 +223,11 @@ The repository workflow `.github/workflows/relops-launcher.yml` runs tests on Li
 For entry examples and the pull request workflow, see
 [Add a tool to the catalog](../docs/adding-a-tool.md).
 
-The Tools section is rendered at build time from `tools.json`, so it works without JavaScript; the existing copy buttons enhance it. This is also the launcher’s embedded catalog, loaded through `catalog.go` and validated by `internal/catalog`. Both consumers use schema version 1 and a human-readable catalog revision. Bump the revision when editing entries; a launcher rebuild is required to ship changes. The catalog is not downloaded at runtime.
+The Tools section is rendered at build time from `tools.json`, so it works
+without JavaScript. The same file supplies the launcher's embedded catalog.
+Both consumers use schema version 1 and a human-readable catalog revision.
+Bump the revision when editing entries. Compatible launchers can install a newer
+signed catalog using `relops update`. See [Catalog-only releases](../docs/github-releases.md#catalog-only-releases).
 
 Each tool supplies a unique `id` (the canonical shortcut), optional `aliases`, display name, description, and optional `default` and `beta` targets. At least one target is required; beta-only prototypes are supported. All IDs and aliases share one namespace and use lowercase letters, digits, dots, underscores, and hyphens, starting with a letter or digit. Names are claimed through Git review and should stay attached to the same tool.
 
@@ -237,7 +241,10 @@ binary only. All targets can include prerequisites, documentation, and a note.
 
 Website commands use `relops run NAME` or `relops run -b NAME`, followed by shell-quoted `example_args`. Examples are never injected by the launcher. The list shows default targets first, followed by beta targets, preserving catalog order in each group. Aliases appear as comments above the example commands. Beta targets show a Beta badge; defaults make no stability guarantee. The source JSON is embedded in binaries, but is not copied into the generated website.
 
-These shortcut commands require the launcher build containing catalog support. Publish them with a new launcher release; the builder rejects older or different retained binaries unless they embed the exact website catalog. Editing the catalog therefore requires rebuilding and releasing the launcher before publication.
+Quick still publishes its catalog with a full launcher release. The builder
+requires retained binaries that embed the exact website catalog. GitHub
+catalog-only releases update compatible installed launchers independently of
+the Quick website.
 
 Run `just check-tools` to check the catalog against GitHub using your existing
 Git SSH access. It resolves each source ref, fetches the commit into a

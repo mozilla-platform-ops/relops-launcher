@@ -1,0 +1,55 @@
+name: Publish catalog
+
+on:
+  push:
+    branches: [master]
+    paths: [quick_site/tools.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalog-release
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    environment: catalog-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: .go-version
+          cache: false
+      - name: Test and build catalog tools
+        run: |
+          go test ./internal/catalog ./internal/launcher
+          go build -o "$RUNNER_TEMP/relops-catalog-release" ./cmd/relops-catalog-release
+      - name: Sign catalog
+        id: catalog
+        env:
+          CATALOG_SIGNING_KEY: ${{ secrets.CATALOG_SIGNING_KEY }}
+        run: |
+          umask 077
+          private_key=$(mktemp "$RUNNER_TEMP/catalog-key.XXXXXX")
+          trap 'rm -f -- "$private_key"' EXIT
+          printf '%s\n' "${CATALOG_SIGNING_KEY:?Configure the catalog-release environment secret}" > "$private_key"
+          unset CATALOG_SIGNING_KEY
+          asset_dir=$(mktemp -d "$RUNNER_TEMP/catalog-assets.XXXXXX")
+          tag=$("$RUNNER_TEMP/relops-catalog-release" --private-key "$private_key" --dir "$asset_dir")
+          printf 'dir=%s\ntag=%s\n' "$asset_dir" "$tag" >> "$GITHUB_OUTPUT"
+      - name: Publish GitHub prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CATALOG_TAG: ${{ steps.catalog.outputs.tag }}
+          ASSET_DIR: ${{ steps.catalog.outputs.dir }}
+        run: |
+          gh release create "$CATALOG_TAG" "$ASSET_DIR/catalog.json" "$ASSET_DIR/catalog.json.sig" \
+            --target "$GITHUB_SHA" --prerelease --latest=false --title "$CATALOG_TAG" \
+            --notes "Signed catalog for relops update. Source commit: $GITHUB_SHA."

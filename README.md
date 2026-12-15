@@ -84,8 +84,10 @@ relops update --check
 relops update
 ```
 
-Updates download from GitHub Releases and run only when requested.
-Older versions without the updater need a one-time manual installation.
+Updates download from GitHub Releases and run only when requested. Launchers
+with catalog update support can install new catalog entries independently of
+the binary. Older versions without the updater need a one-time manual
+installation.
 
 ## Documentation
 

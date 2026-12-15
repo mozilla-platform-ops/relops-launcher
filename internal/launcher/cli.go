@@ -8,8 +8,6 @@ import (
 	"path"
 	"regexp"
 	"strings"
-
-	"github.com/mozilla-platform-ops/relops-launcher/internal/catalog"
 )
 
 const defaultOwner = "mozilla-platform-ops"
@@ -92,7 +90,7 @@ func parseMode(args []string, out io.Writer, version, mode string) (options, boo
 				return o, false, errors.New("use relops update [--check] without launcher options")
 			}
 			if len(rest) == 1 && (rest[0] == "--help" || rest[0] == "-h") {
-				_, err := fmt.Fprintln(out, "Usage: relops update [--check]\nCheck or install the latest stable launcher release.")
+				_, err := fmt.Fprintln(out, "Usage: relops update [--check]\nCheck or install launcher and catalog updates.")
 				return o, true, err
 			}
 			if len(rest) > 1 || (len(rest) == 1 && rest[0] != "--check") {
@@ -153,7 +151,7 @@ func parseMode(args []string, out io.Writer, version, mode string) (options, boo
 	})
 	targetName := fs.Arg(0)
 	if mode == "catalog" {
-		c, err := catalog.Bundled()
+		c, _, err := localCatalog()
 		if err != nil {
 			return o, false, err
 		}

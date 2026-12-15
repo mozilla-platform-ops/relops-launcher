@@ -220,7 +220,7 @@ The canonical catalog is `quick_site/tools.json`, shared by the website and laun
 - Launcher options precede the shortcut; all subsequent arguments belong to the tool. Website example arguments are never execution defaults. Explicit `--ref` overrides a default source ref; combining it with beta selection is rejected. `--owner` is rejected for catalog launches; arbitrary forks remain available through repository execution. Other source flags override configured defaults. Release option restrictions remain unchanged.
 - Diagnostics identify catalog revision, canonical shortcut, channel, and resolved commit or release version. List/info are local operations without cache setup or network access.
 - `relops repo [options] REPO[/PATH]` explicitly selects repository source execution, including repositories named `c`, `catalog`, or `repo`. Bare targets are rejected with a replacement hint. Use `relops run fb` for Fleetbench releases and `relops repo fleetbench` for its source.
-- The versioned catalog is embedded at build time. Updates currently require rebuilding the launcher. Network updates, independent hosting, atomic catalog caching, and additional channels are deferred. If additional channels are needed, `--channel NAME` can be introduced while retaining `-b`/`--beta`.
+- The versioned catalog is embedded at build time. A release built with a catalog verification key can install newer signed catalogs from GitHub prereleases through `relops update`. Lookup uses the newest compatible local catalog. Quick continues to show the catalog from the last full release deployed there.
 
 The website renders from the same validated schema. Catalog-based website commands must ship with a launcher release that supports them, rather than older retained binaries.
 

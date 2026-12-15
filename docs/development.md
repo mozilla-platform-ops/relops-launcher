@@ -4,7 +4,7 @@
 
 ## Local installation
 
-From this checkout, build and install the current source (Go 1.23 or newer):
+From this checkout, build and install the current source (Go 1.27 or newer):
 
 ```sh
 ./install-local.sh --dev
@@ -49,7 +49,7 @@ RELOPS_TEST_TERMINAL=1 /tmp/relops-terminal-test -test.run '^TestInteractiveTerm
 # Type hello and Enter, then press Ctrl-C at the prompt.
 ```
 
-Before releasing, select and document three real organization tools (shell, Python with known prerequisites, and caller-relative file input), trial installation and SSH access with a coworker, and verify runtime behavior on macOS and Linux. Network catalog updates and broader Quick integration remain deferred. See [GitHub releases](github-releases.md) for launcher update signing and draft uploads.
+Before releasing, select and document three real organization tools (shell, Python with known prerequisites, and caller-relative file input), trial installation and SSH access with a coworker, and verify runtime behavior on macOS and Linux. See [GitHub releases](github-releases.md) for launcher update signing, catalog signing, and publication.
 
 ## Release and presentation guides
 
