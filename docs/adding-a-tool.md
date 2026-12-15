@@ -99,6 +99,13 @@ For a web entry, use this shape. The catalog's `hangar` entry is a live example.
    you chose, and what you verified. Include any checks that access or platform
    limitations prevented you from running. Request review from RelOps.
 
-After merge, the new entry reaches installed launchers in the next release
-that includes the catalog change. RelOps publishes the Quick catalog with
-matching launcher binaries. See the [release workflow](github-releases.md).
+## After your PR merges
+
+You can test the entry locally and submit your PR without signing credentials.
+The catalog is built into the launcher, so even a catalog-only change needs a
+new signed launcher release. Andrew Erickson handles release signing and macOS
+notarization. The entry becomes available to coworkers through the new launcher
+release and the matching Quick catalog. See the [release workflow](github-releases.md).
+
+We're working on a way to publish catalog updates independently so new entries
+can ship without waiting for a launcher release.
