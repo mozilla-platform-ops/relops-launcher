@@ -2,6 +2,7 @@
 package selfupdate
 
 import (
+	"bytes"
 	"context"
 	"crypto/ed25519"
 	"crypto/sha256"
@@ -18,6 +19,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -27,6 +29,8 @@ var PublicKey string
 
 const Repository = "mozilla-platform-ops/relops-launcher"
 const TeamID = "W5BHZ9R8A3"
+const AutomaticOptOutSuffix = ".no-auto-update"
+const maxBinarySize = 128 << 20
 
 type Artifact struct {
 	Name   string `json:"name"`
@@ -40,10 +44,16 @@ type Manifest struct {
 type Config struct {
 	Current, Key, Executable string
 	Check                    bool
+	Automatic                bool
 	Out                      io.Writer
 	Client                   *http.Client
 	// Tests inject platform signature verification; production uses codesign.
 	Verify func(context.Context, string) error
+}
+
+func SupportedPlatform() bool {
+	platform := runtime.GOOS + "-" + runtime.GOARCH
+	return platform == "darwin-arm64" || platform == "linux-amd64"
 }
 
 func Version(v string) ([3]uint64, error) {
@@ -139,7 +149,7 @@ func Run(ctx context.Context, c Config) error {
 		return nil
 	}
 	platform := runtime.GOOS + "-" + runtime.GOARCH
-	if platform != "darwin-arm64" && platform != "linux-amd64" {
+	if !SupportedPlatform() {
 		return fmt.Errorf("updates are unsupported on %s", platform)
 	}
 	base := "https://github.com/" + Repository + "/releases/download/" + latest.Tag + "/"
@@ -183,12 +193,30 @@ func Run(ctx context.Context, c Config) error {
 	if e != nil {
 		return e
 	}
-	original, e := os.Stat(destination)
+	installed, e := os.OpenFile(destination, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+	if e != nil {
+		return e
+	}
+	defer installed.Close()
+	original, e := installed.Stat()
 	if e != nil {
 		return e
 	}
 	if !original.Mode().IsRegular() {
 		return errors.New("installed executable must be a regular file")
+	}
+	if c.Automatic {
+		if original.Sys().(*syscall.Stat_t).Uid != uint32(os.Geteuid()) {
+			return errors.New("automatic updates require an executable owned by the current user")
+		}
+		contents, err := io.ReadAll(io.LimitReader(installed, maxBinarySize))
+		if err != nil {
+			return err
+		}
+		// The detached worker may be older than the executable now on disk.
+		if !bytes.Contains(contents, []byte("relops-launcher-version:"+c.Current+":end")) {
+			return errors.New("installation changed before automatic update; retry from the installed launcher")
+		}
 	}
 	f, e := os.CreateTemp(filepath.Dir(destination), ".relops-update-*")
 	if e != nil {
@@ -196,7 +224,7 @@ func Run(ctx context.Context, c Config) error {
 	}
 	defer os.Remove(f.Name())
 	defer f.Close()
-	binary, e := get(base+name, 128<<20)
+	binary, e := get(base+name, maxBinarySize)
 	if e != nil {
 		return e
 	}
@@ -223,12 +251,25 @@ func Run(ctx context.Context, c Config) error {
 	if e = verify(ctx, f.Name()); e != nil {
 		return e
 	}
+	if e = ctx.Err(); e != nil {
+		return e
+	}
+	// Lock the original inode across the identity check and rename so that
+	// another updater of the same executable cannot slip between the two.
+	if e = syscall.Flock(int(installed.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); e != nil {
+		return fmt.Errorf("lock installed launcher for update; retry: %w", e)
+	}
 	current, e := os.Stat(destination)
 	if e != nil {
 		return e
 	}
 	if !os.SameFile(original, current) {
 		return errors.New("installation changed during update; retry")
+	}
+	if c.Automatic {
+		if _, err := os.Lstat(destination + AutomaticOptOutSuffix); !errors.Is(err, os.ErrNotExist) {
+			return errors.New("automatic updates are disabled for this installation")
+		}
 	}
 	if e = os.Rename(f.Name(), destination); e != nil {
 		return fmt.Errorf("replace executable: %w", e)

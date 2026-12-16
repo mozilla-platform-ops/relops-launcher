@@ -34,13 +34,13 @@ type interrupted struct{ signal syscall.Signal }
 func (e interrupted) Error() string { return e.signal.String() }
 
 func Main(args []string, version string) int {
-	if len(args) == 1 && args[0] == catalogRefreshWorker {
-		refreshCatalogInBackground()
+	if len(args) == 1 && args[0] == backgroundUpdateWorker {
+		runBackgroundUpdates(version)
 		return 0
 	}
 	o, done, err := parse(args, os.Stdout, version)
-	if o.catalogLookup && !o.offline {
-		startCatalogRefresh()
+	if o.startsBackgroundUpdates(done, err) {
+		startBackgroundUpdates(version)
 	}
 	if err != nil {
 		writeError(os.Stderr, err)
@@ -94,6 +94,10 @@ func Main(args []string, version string) int {
 		return 128 + int(cause.signal)
 	}
 	return code
+}
+
+func (o options) startsBackgroundUpdates(done bool, err error) bool {
+	return !o.offline && (o.catalogLookup || (o.sourceTarget && !done && err == nil))
 }
 
 func (a *app) run(ctx context.Context, o options) (int, error) {

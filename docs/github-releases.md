@@ -77,15 +77,39 @@ installation intact. Symlink installations update their resolved target. An
 unwritable directory produces an error; the updater never invokes sudo. Other
 running launcher processes continue using their existing executable.
 
-Launcher binary updates are explicit. GitHub API failures, including rate
-limits, fail the update command. Public downloads use no GitHub token.
-Linux amd64 and macOS arm64 are supported.
-The macOS Developer ID is currently the same Team ID as the existing release
-workflow. Changing publishers requires a deliberate trust migration too.
+During normal online use, release builds check for a newer stable launcher
+in the background at most once every 24 hours per installation. They use the
+same signature, checksum, and notarization checks as `relops update`.
+The running command keeps its launcher if an update finishes while it runs.
+The next invocation uses the replacement. Failed background updates preserve
+the installed binary and can be retried immediately with `relops update`.
+
+Public downloads use no GitHub token. Linux amd64 and macOS arm64 are supported.
+Changing the macOS Developer ID Team ID requires a trust migration.
 
 Versions predating the updater need a one-time manual installation. Existing
 retained releases cannot be repackaged into updater-enabled releases: use a new
 version and a clean tagged build with the public key embedded.
+Launcher versions through 0.4.1 need one explicit `relops update` to start
+receiving automatic binary updates.
+
+### Controlling background updates
+
+- CI skips both catalog and launcher refresh when the `CI` environment
+  variable is set. For a local test or a deterministic script, set
+  `RELOPS_NO_AUTO_UPDATE=1` or use `--offline`.
+- For a fixed-version or package-managed installation, create an empty marker
+  next to the actual executable with `.no-auto-update` appended to its name.
+  For example, `touch ~/.local/bin/relops.no-auto-update` opts out a regular
+  binary installed at `~/.local/bin/relops`. For a symlink, put the marker next
+  to its target. The marker disables automatic binary replacement for that
+  installation. Signed catalog refresh and explicit updates are still available.
+- Development builds from `just build` can receive signed catalog updates.
+  Automatic binary replacement is enabled in release builds.
+- For source-based CI jobs, keep a dedicated launcher version and use
+  `relops repo --ref FULL_COMMIT_SHA` with the same repository, path, runtime,
+  and inputs. A checked-in `uv.lock` or `Pipfile.lock` fixes the corresponding
+  Python dependencies. See [Python environments](python-environments.md).
 
 ## Catalog-only releases
 

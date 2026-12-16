@@ -11,6 +11,10 @@ With normal catalog use, it checks for newer signed revisions in the background
 at most once every 24 hours. A verified update is available to subsequent
 commands. If the check fails, the local catalog stays usable and the launcher
 tries again on a later day. Run `relops update` to check and install immediately.
+Release builds also check for launcher binary updates on that cadence. CI
+and `RELOPS_NO_AUTO_UPDATE=1` skip both background checks. See
+[update controls](github-releases.md#controlling-background-updates)
+for fixed-version installations.
 
 `relops info` and `relops catalog` report whether the active revision is bundled
 or cached. Use `relops --offline info NAME`, `relops --offline catalog`, or

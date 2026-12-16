@@ -84,11 +84,14 @@ relops update --check
 relops update
 ```
 
-The launcher checks for signed catalog updates in the background at most once
-a day when you use the catalog. New entries are available on later commands
-after the update finishes. Use `relops update` to update immediately or to
-install a new launcher binary. Older versions without the updater need a
-one-time manual installation.
+During normal online use, release builds check in the background for new
+launcher binaries and signed catalogs at most once a day. Updates take effect
+on later commands. Use `relops update` to update immediately.
+
+Launcher versions through 0.4.1 need one explicit `relops update` to get
+automatic binary updates. CI skips background updates. See
+[update controls](docs/github-releases.md#controlling-background-updates)
+for fixed-version installations and tests.
 
 ## Documentation
 

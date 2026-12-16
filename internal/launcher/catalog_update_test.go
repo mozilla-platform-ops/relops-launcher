@@ -163,28 +163,32 @@ func TestCatalogOnlyUpdate(t *testing.T) {
 
 	t.Run("daily refresh", func(t *testing.T) {
 		autoCache := filepath.Join(root, "automatic")
+		job := backgroundUpdate{
+			marker: filepath.Join(autoCache, catalogRefreshMarker),
+			run:    func(ctx context.Context) error { return updateCatalog(ctx, config, autoCache, key) },
+		}
 		data, signature = makeCatalog(1, revision)
 		listRequests = 0
-		if err := refreshCatalogIfDue(ctx, config, autoCache, key); err != nil {
+		if err := job.runIfDue(ctx); err != nil {
 			t.Fatal(err)
 		}
 		active, _, err := selectCatalog(bundled, autoCache, key)
 		if err != nil || active.Revision != revision {
 			t.Fatalf("background refresh installed %q: %v", active.Revision, err)
 		}
-		if err := refreshCatalogIfDue(ctx, config, autoCache, key); err != nil || listRequests != 1 {
+		if err := job.runIfDue(ctx); err != nil || listRequests != 1 {
 			t.Fatalf("same-day requests=%d, error=%v", listRequests, err)
 		}
 
-		yesterday := time.Now().Add(-catalogRefreshInterval - time.Minute)
-		if err := os.Chtimes(filepath.Join(autoCache, catalogRefreshMarker), yesterday, yesterday); err != nil {
+		yesterday := time.Now().Add(-backgroundUpdateInterval - time.Minute)
+		if err := os.Chtimes(job.marker, yesterday, yesterday); err != nil {
 			t.Fatal(err)
 		}
 		listStatus = http.StatusServiceUnavailable
-		if err := refreshCatalogIfDue(ctx, config, autoCache, key); err == nil {
+		if err := job.runIfDue(ctx); err == nil {
 			t.Fatal("expected the simulated network failure")
 		}
-		if err := refreshCatalogIfDue(ctx, config, autoCache, key); err != nil || listRequests != 2 {
+		if err := job.runIfDue(ctx); err != nil || listRequests != 2 {
 			t.Fatalf("requests after failure=%d, error=%v", listRequests, err)
 		}
 		active, _, err = selectCatalog(bundled, autoCache, key)

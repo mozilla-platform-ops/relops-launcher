@@ -10,6 +10,7 @@ update_key := if path_exists("release-public-key.txt") == "true" { trim(read("re
 update_ldflags := " -X github.com/mozilla-platform-ops/relops-launcher/internal/selfupdate.PublicKey=" + update_key
 catalog_key := if path_exists("catalog-public-key.txt") == "true" { trim(read("catalog-public-key.txt")) } else { "" }
 catalog_ldflags := " -X github.com/mozilla-platform-ops/relops-launcher/internal/catalog.PublicKey=" + catalog_key
+automatic_update_ldflags := " -X github.com/mozilla-platform-ops/relops-launcher/internal/launcher.automaticBinaryUpdates=1"
 retained_release := "dist/releases/v" + version
 
 # List available recipes.
@@ -41,7 +42,7 @@ release:
         target_os=${platform%/*}
         target_arch=${platform#*/}
         CGO_ENABLED=0 GOOS="$target_os" GOARCH="$target_arch" {{ quote(go) }} build -trimpath \
-            -ldflags {{ quote("-s -w -X main.version=relops-launcher-version:" + version + ":end" + update_ldflags + catalog_ldflags) }} \
+            -ldflags {{ quote("-s -w -X main.version=relops-launcher-version:" + version + ":end" + update_ldflags + catalog_ldflags + automatic_update_ldflags) }} \
             -o "dist/relops-$target_os-$target_arch" ./cmd/relops
     done
     cd dist

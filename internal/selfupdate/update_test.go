@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -35,7 +36,7 @@ func TestVersions(t *testing.T) {
 	}
 }
 func TestUpdate(t *testing.T) {
-	for _, mode := range []string{"install", "check", "corrupt", "signature", "wrong-version", "notarization", "download", "cancel", "symlink"} {
+	for _, mode := range []string{"install", "check", "corrupt", "signature", "wrong-version", "notarization", "download", "cancel", "symlink", "automatic", "stale-worker", "locked", "opt-out"} {
 		t.Run(mode, func(t *testing.T) {
 			pub, priv, e := ed25519.GenerateKey(rand.Reader)
 			if e != nil {
@@ -54,8 +55,25 @@ func TestUpdate(t *testing.T) {
 			}
 			dir := t.TempDir()
 			file := filepath.Join(dir, "relops")
-			if e = os.WriteFile(file, []byte("original"), 0755); e != nil {
+			original := "original"
+			if mode == "automatic" || mode == "opt-out" {
+				original = "relops-launcher-version:1.0.0:end"
+			}
+			if mode == "stale-worker" {
+				original = "relops-launcher-version:1.3.0:end"
+			}
+			if e = os.WriteFile(file, []byte(original), 0755); e != nil {
 				t.Fatal(e)
+			}
+			if mode == "locked" {
+				installed, err := os.Open(file)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer installed.Close()
+				if err := syscall.Flock(int(installed.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+					t.Fatal(err)
+				}
 			}
 			target := file
 			if mode == "symlink" {
@@ -97,19 +115,23 @@ func TestUpdate(t *testing.T) {
 			if mode == "cancel" {
 				cancel()
 			}
-			e = Run(ctx, Config{Current: "1.0.0", Key: base64.StdEncoding.EncodeToString(pub), Executable: target, Check: mode == "check", Client: client, Out: &out, Verify: func(context.Context, string) error {
+			automatic := mode == "automatic" || mode == "stale-worker" || mode == "opt-out"
+			e = Run(ctx, Config{Current: "1.0.0", Key: base64.StdEncoding.EncodeToString(pub), Executable: target, Check: mode == "check", Automatic: automatic, Client: client, Out: &out, Verify: func(context.Context, string) error {
 				verified = true
 				if mode == "notarization" {
 					return errors.New("rejected")
 				}
+				if mode == "opt-out" {
+					return os.WriteFile(file+AutomaticOptOutSuffix, nil, 0600)
+				}
 				return nil
 			}})
-			success := mode == "install" || mode == "symlink"
+			success := mode == "install" || mode == "symlink" || mode == "automatic"
 			if (e == nil) != (success || mode == "check") {
 				t.Fatalf("unexpected result: %v", e)
 			}
 			got, _ := os.ReadFile(file)
-			want := "original"
+			want := original
 			if success {
 				want = string(binary)
 				if !verified {
