@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mozilla-platform-ops/relops-launcher/internal/catalog"
 	"github.com/mozilla-platform-ops/relops-launcher/internal/selfupdate"
@@ -50,6 +51,8 @@ func TestCatalogOnlyUpdate(t *testing.T) {
 	releases := []byte(fmt.Sprintf(`[{"tag_name":%q,"prerelease":true},{"tag_name":%q,"prerelease":true},{"tag_name":"catalog-2099-01-02.1","prerelease":true,"draft":true},{"tag_name":"catalog-2099-01-03.1"}]`, catalogTagPrefix+older, catalogTagPrefix+revision))
 	var out bytes.Buffer
 	stableStatus := http.StatusOK
+	listStatus := http.StatusOK
+	listRequests := 0
 	assetRequests := 0
 	config := selfupdate.Config{
 		Current: "1.0.0", Executable: executable, Out: &out,
@@ -60,7 +63,8 @@ func TestCatalogOnlyUpdate(t *testing.T) {
 			case "/repos/" + selfupdate.Repository + "/releases/latest":
 				body, status = []byte(`{"tag_name":"v1.0.0"}`), stableStatus
 			case "/repos/" + selfupdate.Repository + "/releases":
-				body = releases
+				listRequests++
+				body, status = releases, listStatus
 			case "/" + selfupdate.Repository + "/releases/download/catalog-" + revision + "/catalog.json":
 				assetRequests++
 				body = data
@@ -156,6 +160,42 @@ func TestCatalogOnlyUpdate(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("daily refresh", func(t *testing.T) {
+		autoCache := filepath.Join(root, "automatic")
+		data, signature = makeCatalog(1, revision)
+		listRequests = 0
+		if err := refreshCatalogIfDue(ctx, config, autoCache, key); err != nil {
+			t.Fatal(err)
+		}
+		active, _, err := selectCatalog(bundled, autoCache, key)
+		if err != nil || active.Revision != revision {
+			t.Fatalf("background refresh installed %q: %v", active.Revision, err)
+		}
+		if err := refreshCatalogIfDue(ctx, config, autoCache, key); err != nil || listRequests != 1 {
+			t.Fatalf("same-day requests=%d, error=%v", listRequests, err)
+		}
+
+		yesterday := time.Now().Add(-catalogRefreshInterval - time.Minute)
+		if err := os.Chtimes(filepath.Join(autoCache, catalogRefreshMarker), yesterday, yesterday); err != nil {
+			t.Fatal(err)
+		}
+		listStatus = http.StatusServiceUnavailable
+		if err := refreshCatalogIfDue(ctx, config, autoCache, key); err == nil {
+			t.Fatal("expected the simulated network failure")
+		}
+		if err := refreshCatalogIfDue(ctx, config, autoCache, key); err != nil || listRequests != 2 {
+			t.Fatalf("requests after failure=%d, error=%v", listRequests, err)
+		}
+		active, _, err = selectCatalog(bundled, autoCache, key)
+		if err != nil || active.Revision != revision {
+			t.Fatalf("background failure changed the active catalog to %q: %v", active.Revision, err)
+		}
+		listStatus = http.StatusOK
+		if err := updateCatalog(ctx, config, autoCache, key); err != nil || listRequests != 3 {
+			t.Fatalf("explicit update requests=%d, error=%v", listRequests, err)
+		}
+	})
 }
 
 func TestCatalogReleaseSearchPaginates(t *testing.T) {

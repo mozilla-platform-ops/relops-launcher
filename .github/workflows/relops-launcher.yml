@@ -18,6 +18,13 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Summarize catalog target changes
+        if: github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest'
+        run: |
+          git show HEAD^1:quick_site/tools.json > "$RUNNER_TEMP/base-tools.json"
+          python3 scripts/catalog-review.py "$RUNNER_TEMP/base-tools.json" quick_site/tools.json >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-go@v7
         with:
           go-version-file: .go-version

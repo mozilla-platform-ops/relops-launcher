@@ -84,10 +84,11 @@ relops update --check
 relops update
 ```
 
-Updates download from GitHub Releases and run only when requested. Launchers
-with catalog update support can install new catalog entries independently of
-the binary. Older versions without the updater need a one-time manual
-installation.
+The launcher checks for signed catalog updates in the background at most once
+a day when you use the catalog. New entries are available on later commands
+after the update finishes. Use `relops update` to update immediately or to
+install a new launcher binary. Older versions without the updater need a
+one-time manual installation.
 
 ## Documentation
 

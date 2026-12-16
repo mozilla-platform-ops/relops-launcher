@@ -97,15 +97,19 @@ For a web entry, use this shape. The catalog's `hangar` entry is a live example.
    `http://localhost:8080/tools/ID/`, replacing `ID` with the canonical ID.
 4. In the pull request, explain what the tool is for, which target and channel
    you chose, and what you verified. Include any checks that access or platform
-   limitations prevented you from running. Request review from RelOps.
+   limitations prevented you from running. Request review from RelOps. If an
+   existing shortcut changes, the Actions summary shows the previous and new
+   targets. Give a replacement tool its own ID when it serves a different
+   purpose.
 
 ## After your PR merges
 
 You can test the entry locally and submit your PR without signing credentials.
 Once catalog updates are enabled in the signed launcher, a change to
 `quick_site/tools.json` on `master` queues the **Publish catalog** workflow.
-After RelOps approves publishing, coworkers on a compatible launcher can receive
-the new entry with `relops update`. Andrew Erickson handles signing and macOS
+After RelOps approves publishing, compatible launchers pick up the new entry
+automatically on a daily background check. Coworkers can run `relops update`
+to get it immediately. Andrew Erickson handles signing and macOS
 notarization for full launcher releases, including the first release that enables
 catalog updates. Quick gets the newer catalog when a full release is deployed
 there. See the [release workflow](github-releases.md#catalog-only-releases).

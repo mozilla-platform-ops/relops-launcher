@@ -113,10 +113,10 @@ func writeHelp(out io.Writer, mode, version string) error {
 		paragraph("  Launcher options go before NAME; all later arguments go to the tool.\n  relops run --offline fr --help\n             launcher     tool")
 		paragraph("Catalog shortcut: relops c.\nCompatibility aliases: relops catalog launch, relops catalog list,\nrelops catalog ls, and relops catalog info NAME.")
 		rows("MORE HELP", helpRow{"relops run --help", "Catalog selection and source/release options."}, helpRow{"relops --help", "All launcher commands."})
-		paragraph("Listing and inspecting the catalog need no network access.\nLaunching a tool may fetch source or download a release unless --offline.")
+		paragraph("Catalog commands use local data and check for updates in the background.\nUse relops --offline catalog to skip the check.")
 	case "catalog-list", "catalog-ls":
 		heading("USAGE")
-		paragraph("  relops catalog\n  relops c\n  relops catalog list\n  relops catalog ls\n\nList bundled tools, aliases, and channels without network access.\nRun a tool with relops run NAME [args...]; beta-only tools require -b.")
+		paragraph("  relops catalog\n  relops c\n  relops catalog list\n  relops catalog ls\n  relops --offline catalog\n\nList tools, aliases, and channels from the local catalog.\nRun a tool with relops run NAME [args...]; beta-only tools require -b.")
 	case "catalog-info":
 		heading("USAGE")
 		paragraph("  relops info NAME\n  relops i NAME\n  relops catalog info NAME (compatibility alias)\n\nInspect a tool by name or alias, including requirements and launch commands.\nExample: relops info fr")

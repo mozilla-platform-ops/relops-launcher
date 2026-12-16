@@ -34,7 +34,14 @@ type interrupted struct{ signal syscall.Signal }
 func (e interrupted) Error() string { return e.signal.String() }
 
 func Main(args []string, version string) int {
+	if len(args) == 1 && args[0] == catalogRefreshWorker {
+		refreshCatalogInBackground()
+		return 0
+	}
 	o, done, err := parse(args, os.Stdout, version)
+	if o.catalogLookup && !o.offline {
+		startCatalogRefresh()
+	}
 	if err != nil {
 		writeError(os.Stderr, err)
 		return 2

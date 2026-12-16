@@ -23,6 +23,7 @@ type options struct {
 	args                                         []string
 	offline, verbose, refresh                    bool
 	update, updateCheck                          bool
+	catalogLookup                                bool
 }
 
 var repoName = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._-]*$`)
@@ -71,6 +72,7 @@ func parseMode(args []string, out io.Writer, version, mode string) (options, boo
 		}
 		if mode == "catalog" {
 			if len(args) == 0 {
+				o.catalogLookup = true
 				err := catalogShort(out)
 				return o, true, err
 			}
@@ -103,23 +105,25 @@ func parseMode(args []string, out io.Writer, version, mode string) (options, boo
 		case "repo":
 			return parseMode(append(append([]string{}, prefix...), rest...), out, version, "repo")
 		case "info", "i":
-			if len(prefix) != 0 {
-				return o, false, errors.New("launcher options do not apply to info; use relops info NAME")
+			if len(prefix) != 0 && !(o.offline && fs.NFlag() == 1) {
+				return o, false, errors.New("only --offline applies to info; use relops [--offline] info NAME")
 			}
 			if len(rest) == 1 && (rest[0] == "--help" || rest[0] == "-h") {
 				err := writeHelp(out, "catalog-info", version)
 				return o, true, err
 			}
+			o.catalogLookup = len(rest) == 1
 			err := catalogDisplay(append([]string{"info"}, rest...), out)
 			return o, err == nil, err
 		case "catalog", "c":
 			if len(rest) > 0 && rest[0] == "launch" {
 				return parseMode(append(append([]string{}, prefix...), rest[1:]...), out, version, "catalog")
 			}
-			if len(prefix) != 0 {
-				return o, false, errors.New("launcher options only apply to catalog launch")
+			if len(prefix) != 0 && !(o.offline && fs.NFlag() == 1) {
+				return o, false, errors.New("only --offline applies to catalog discovery")
 			}
 			if len(rest) == 0 {
+				o.catalogLookup = true
 				err := catalogDisplay([]string{"list"}, out)
 				return o, err == nil, err
 			}
@@ -131,6 +135,8 @@ func parseMode(args []string, out io.Writer, version, mode string) (options, boo
 				err := writeHelp(out, "catalog-"+rest[0], version)
 				return o, true, err
 			}
+			o.catalogLookup = (len(rest) == 1 && (rest[0] == "list" || rest[0] == "ls")) ||
+				(len(rest) == 2 && rest[0] == "info")
 			err := catalogDisplay(rest, out)
 			return o, err == nil, err
 		}
@@ -151,6 +157,7 @@ func parseMode(args []string, out io.Writer, version, mode string) (options, boo
 	})
 	targetName := fs.Arg(0)
 	if mode == "catalog" {
+		o.catalogLookup = true
 		c, _, err := localCatalog()
 		if err != nil {
 			return o, false, err

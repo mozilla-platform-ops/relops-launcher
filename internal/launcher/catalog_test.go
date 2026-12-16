@@ -109,9 +109,11 @@ func TestCatalogDiscovery(t *testing.T) {
 func TestDirectDiscoveryAliases(t *testing.T) {
 	for _, pair := range []struct{ direct, alias []string }{
 		{[]string{"info", "ct"}, []string{"i", "ct"}},
+		{[]string{"--offline", "info", "fr"}, []string{"--offline", "i", "fr"}},
 		{[]string{"info", "--help"}, []string{"i", "--help"}},
 		{[]string{"info", "-h"}, []string{"i", "-h"}},
 		{[]string{"catalog"}, []string{"c"}},
+		{[]string{"--offline", "catalog"}, []string{"--offline", "c"}},
 		{[]string{"catalog", "--help"}, []string{"c", "--help"}},
 		{[]string{"catalog", "list"}, []string{"c", "list"}},
 		{[]string{"info", "fr"}, []string{"c", "info", "fr"}},
@@ -127,7 +129,7 @@ func TestDirectDiscoveryAliases(t *testing.T) {
 			t.Fatalf("discovery alias %v/%v: %v/%v", pair.direct, pair.alias, err, aliasErr)
 		}
 	}
-	for _, args := range [][]string{{"i"}, {"i", "unknown"}, {"i", "fr", "extra"}, {"--offline", "i", "fr"}, {"info"}, {"info", "unknown"}, {"info", "fr", "extra"}, {"--offline", "info", "fr"}, {"--offline", "catalog"}, {"c", "ct"}, {"c", "fr", "--help"}, {"--offline", "c"}} {
+	for _, args := range [][]string{{"i"}, {"i", "unknown"}, {"i", "fr", "extra"}, {"--verbose", "i", "fr"}, {"info"}, {"info", "unknown"}, {"info", "fr", "extra"}, {"--offline", "--verbose", "info", "fr"}, {"--verbose", "catalog"}, {"c", "ct"}, {"c", "fr", "--help"}, {"--verbose", "c"}} {
 		if _, _, err := parse(args, &bytes.Buffer{}, "test"); err == nil {
 			t.Fatalf("accepted invalid discovery args %v", args)
 		}

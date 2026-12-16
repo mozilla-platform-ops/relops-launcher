@@ -6,13 +6,17 @@ For a quick start, see the README. This page covers catalog selection, source ex
 
 ## Catalog
 
-The launcher bundles a curated catalog from `quick_site/tools.json`. A launcher
-with catalog update support can fetch a newer signed catalog with `relops update`.
-Catalog lookup and discovery use the newest compatible local catalog and require
-no network access. `relops info` and `relops catalog` report the active revision
-and whether it is bundled or cached. Running a tool still fetches its source or
-checks its release normally unless `--offline` is selected. Quick shows the
-catalog from the last launcher release deployed there.
+The launcher starts each command with the newest compatible local catalog.
+With normal catalog use, it checks for newer signed revisions in the background
+at most once every 24 hours. A verified update is available to subsequent
+commands. If the check fails, the local catalog stays usable and the launcher
+tries again on a later day. Run `relops update` to check and install immediately.
+
+`relops info` and `relops catalog` report whether the active revision is bundled
+or cached. Use `relops --offline info NAME`, `relops --offline catalog`, or
+`relops run --offline NAME` to skip the background check. Running a source or
+release tool can still use the network unless you select `--offline`. Quick
+shows the catalog from the last launcher release deployed there.
 
 ```sh
 relops run                                    # compact tool directory

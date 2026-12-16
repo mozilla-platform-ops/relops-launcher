@@ -77,9 +77,9 @@ installation intact. Symlink installations update their resolved target. An
 unwritable directory produces an error; the updater never invokes sudo. Other
 running launcher processes continue using their existing executable.
 
-Updates are explicit: normal tool runs and offline runs do not check for launcher
-updates. GitHub API failures, including rate limits, fail the update command;
-no GitHub token is required or sent. Linux amd64 and macOS arm64 are supported.
+Launcher binary updates are explicit. GitHub API failures, including rate
+limits, fail the update command. Public downloads use no GitHub token.
+Linux amd64 and macOS arm64 are supported.
 The macOS Developer ID is currently the same Team ID as the existing release
 workflow. Changing publishers requires a deliberate trust migration too.
 
@@ -95,6 +95,11 @@ prereleases. `relops update` can install launcher and catalog updates independen
 or the cache. Each catalog download must pass signature, schema, and revision
 checks. Failed downloads or verification preserve the previous usable catalog.
 To revert a catalog change, publish the corrected contents with a higher revision.
+
+Normal online catalog use also starts a background check at most once every
+24 hours. Each command uses the catalog it started with. A verified update
+becomes available to subsequent commands, and the explicit updater can check
+again immediately.
 
 ### One-time setup
 
