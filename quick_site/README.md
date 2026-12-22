@@ -220,6 +220,9 @@ The repository workflow `.github/workflows/relops-launcher.yml` runs tests on Li
 
 ## Source files
 
+For the hosted Quick navigation badge, see [moving and styling the Quick
+button](../docs/quick-navigation-button.md).
+
 For entry examples and the pull request workflow, see
 [Add a tool to the catalog](../docs/adding-a-tool.md).
 
